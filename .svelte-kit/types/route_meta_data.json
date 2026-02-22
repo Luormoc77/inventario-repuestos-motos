@@ -1,0 +1,15 @@
+{
+	"/": [
+		"src/routes/+page.js"
+	],
+	"/cotizacion": [],
+	"/inventario/entradas": [],
+	"/inventario/gestion": [],
+	"/inventario/gestion/crear": [],
+	"/inventario/gestion/editar/[id]": [
+		"src/routes/inventario/gestion/editar/[id]/+page.js"
+	],
+	"/inventario/kardex": [],
+	"/inventario/kardex/[id]": [],
+	"/inventario/salidas": []
+}
