@@ -1,1 +1,1 @@
-export { default as component } from "../../../../src/routes/inventario/kardex/+page.svelte";
+export { default as component } from "../../../../src/routes/facturacion/nueva/+page.svelte";

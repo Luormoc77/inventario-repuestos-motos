@@ -1,1 +1,1 @@
-export { default as component } from "../../../../src/routes/inventario/gestion/crear/+page.svelte";
+export { default as component } from "../../../../src/routes/entidades/+page.svelte";

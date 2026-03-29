@@ -1,6 +1,9 @@
 <!-- src/lib/components/Sidebar.svelte -->
 <script>
   import { page } from '$app/stores';
+  import { authStore } from '$lib/stores/auth.js';
+
+  $: isAdmin = $authStore?.rol === 'Admin';
 </script>
 
 <aside class="sidebar">
@@ -44,16 +47,81 @@
       </ul>
     </details>
 
-    <!-- Transacciones -->
-    <div class="nav-group">
-      <div class="group-title">COMERCIAL</div>
-      <a href="/cotizacion" class="nav-link" class:active={$page.url.pathname.startsWith('/cotizacion')}>
-        <span class="icon">📝</span> <span>Cotizaciones</span>
-      </a>
-      <a href="#" class="nav-link disabled">
-        <span class="icon">💰</span> <span>Facturación (Pronto)</span>
-      </a>
-    </div>
+    <!-- Comercial -->
+    <details class="nav-group" open>
+      <summary class="group-title interactive">💼 Comercial <span class="chevron"></span></summary>
+      <ul class="sub-menu">
+        <li>
+          <a href="/cotizacion" class="nav-link sub" class:active={$page.url.pathname === '/cotizacion'}>
+            <span class="dot"></span> Nueva Cotización
+          </a>
+        </li>
+        <li>
+          <a href="/cotizacion/historial" class="nav-link sub" class:active={$page.url.pathname === '/cotizacion/historial'}>
+            <span class="dot"></span> Historial Cotizaciones
+          </a>
+        </li>
+        <li>
+          <a href="/facturacion/nueva" class="nav-link sub" class:active={$page.url.pathname === '/facturacion/nueva'}>
+            <span class="dot"></span> Nueva Factura
+          </a>
+        </li>
+        <li>
+          <a href="/facturacion/historial" class="nav-link sub" class:active={$page.url.pathname === '/facturacion/historial'}>
+            <span class="dot"></span> Historial Facturas
+          </a>
+        </li>
+      </ul>
+    </details>
+
+    <!-- Módulo de Taller -->
+    <details class="nav-group" open>
+      <summary class="group-title interactive">🏍️ Módulo de Taller <span class="chevron"></span></summary>
+      <ul class="sub-menu">
+        <li>
+          <a href="/taller/vehiculos" class="nav-link sub" class:active={$page.url.pathname.startsWith('/taller/vehiculos')}>
+            <span class="dot"></span> Maestro Vehículos
+          </a>
+        </li>
+        <li>
+          <a href="/taller/ordenes" class="nav-link sub" class:active={$page.url.pathname.startsWith('/taller/ordenes')}>
+            <span class="dot"></span> Monitor Taller (O.S.)
+          </a>
+        </li>
+        <li>
+          <a href="/taller/marcas" class="nav-link sub" class:active={$page.url.pathname.startsWith('/taller/marcas')}>
+            <span class="dot"></span> Gestión de Marcas
+          </a>
+        </li>
+        <li>
+          <a href="/taller/tecnicos" class="nav-link sub" class:active={$page.url.pathname.startsWith('/taller/tecnicos')}>
+            <span class="dot"></span> Gestión de Técnicos
+          </a>
+        </li>
+      </ul>
+    </details>
+
+    <!-- Maestros / Configuración -->
+    <details class="nav-group" open>
+      <summary class="group-title interactive">⚙️ Maestros <span class="chevron"></span></summary>
+      <ul class="sub-menu">
+        <li>
+          <a href="/entidades" class="nav-link sub" class:active={$page.url.pathname.startsWith('/entidades')}>
+            <span class="dot"></span> Clientes & Proveedores
+          </a>
+        </li>
+        <li>
+          <a href="/vendedores" class="nav-link sub" class:active={$page.url.pathname.startsWith('/vendedores')}>
+            <span class="dot"></span> Vendedores
+          </a>
+        </li>
+        <li>
+          <a href="/sedes" class="nav-link sub" class:active={$page.url.pathname.startsWith('/sedes')}>
+            <span class="dot"></span> Sedes
+          </a>
+        </li>
+      </ul>
+    </details>
 
     <!-- Reportes -->
     <details class="nav-group" open>
@@ -64,8 +132,32 @@
             <span class="dot"></span> Kardex (IPT)
           </a>
         </li>
+        <li>
+          <a href="/reportes/inventario" class="nav-link sub" class:active={$page.url.pathname.startsWith('/reportes/inventario')}>
+            <span class="dot"></span> Inventario Valorizado
+          </a>
+        </li>
+        <li>
+          <a href="/reportes/ventas" class="nav-link sub" class:active={$page.url.pathname.startsWith('/reportes/ventas')}>
+            <span class="dot"></span> Reporte de Ventas
+          </a>
+        </li>
       </ul>
     </details>
+
+    <!-- Administración — solo visible para rol Admin -->
+    {#if isAdmin}
+      <details class="nav-group" open>
+        <summary class="group-title interactive">🛡️ Administración <span class="chevron"></span></summary>
+        <ul class="sub-menu">
+          <li>
+            <a href="/admin/usuarios" class="nav-link sub" class:active={$page.url.pathname.startsWith('/admin/usuarios')}>
+              <span class="dot"></span> Gestión de Usuarios
+            </a>
+          </li>
+        </ul>
+      </details>
+    {/if}
   </nav>
   
   <div class="sidebar-footer">

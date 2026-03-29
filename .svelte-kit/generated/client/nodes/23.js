@@ -1,0 +1,1 @@
+export { default as component } from "../../../../src/routes/taller/ordenes/editar/[id]/+page.svelte";

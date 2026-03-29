@@ -12,7 +12,7 @@ type EnsureDefined<T> = T extends null | undefined ? {} : T;
 type OptionalUnion<U extends Record<string, any>, A extends keyof U = U extends U ? keyof U : never> = U extends unknown ? { [P in Exclude<A, keyof U>]?: never } & U : never;
 export type Snapshot<T = any> = Kit.Snapshot<T>;
 type PageParentData = EnsureDefined<LayoutData>;
-type LayoutRouteId = RouteId | "/" | "/cotizacion" | "/inventario/entradas" | "/inventario/gestion" | "/inventario/gestion/crear" | "/inventario/gestion/editar/[id]" | "/inventario/kardex" | "/inventario/kardex/[id]" | "/inventario/salidas" | null
+type LayoutRouteId = RouteId | "/" | "/admin/usuarios" | "/cotizacion" | "/cotizacion/historial" | "/entidades" | "/facturacion/historial" | "/facturacion/nueva" | "/inventario/entradas" | "/inventario/gestion" | "/inventario/gestion/crear" | "/inventario/gestion/editar/[id]" | "/inventario/kardex" | "/inventario/kardex/[id]" | "/inventario/salidas" | "/login" | "/reportes/cartera" | "/reportes/inventario" | "/reportes/ventas" | "/sedes" | "/taller/marcas" | "/taller/ordenes" | "/taller/ordenes/editar/[id]" | "/taller/ordenes/nueva" | "/taller/tecnicos" | "/taller/vehiculos" | "/vendedores" | null
 type LayoutParams = RouteParams & { id?: string }
 type LayoutParentData = EnsureDefined<{}>;
 

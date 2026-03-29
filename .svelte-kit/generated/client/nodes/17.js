@@ -1,0 +1,1 @@
+export { default as component } from "../../../../src/routes/reportes/cartera/+page.svelte";

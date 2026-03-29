@@ -13,13 +13,13 @@
   let movimientos = [];
   
   let totalEntradas = 0;
-  let totalSalidas = 0;
+  let totalSalidas  = 0;
+  let totalFacturas = 0; // salidas via factura
 
   const pb = new PocketBase('http://127.0.0.1:8090');
 
   async function cargarProductos() {
     try {
-      // Usar getFullList al igual que hicimos para las otras páginas para soportar 4000+ productos
       const res = await pb.collection('productos').getFullList({ sort: 'nombre' });
       productos = res;
     } catch (err) {
@@ -34,15 +34,43 @@
       return;
     }
     try {
-      // Buscar el producto en la lista ya cargada
       productoDetalle = productos.find(p => p.id === id);
-      
-      // Consultar todos los movimientos filtrados por este producto
-      const res = await pb.collection('movimientos_inventario').getFullList({
+
+      // 1. Movimientos clásicos (entradas/salidas de inventario)
+      const resMovs = await pb.collection('movimientos_inventario').getFullList({
         filter: `producto = "${id}"`,
-        sort: '-fecha,-created' // Recientes primero
+        sort: 'fecha,created'
       });
-      movimientos = res;
+
+      // 2. Facturas que contienen este producto → se tratan como SALIDAS
+      const resFact = await pb.collection('facturas').getFullList({
+        filter: `producto = "${id}"`,
+        expand: 'entidad',
+        sort: 'fecha,created'
+      });
+
+      // Mapear facturas como movimientos sintéticos
+      const movsFact = resFact.map(f => ({
+        id:               'FAC-' + f.id,
+        fecha:            f.fecha,
+        tipo:             'salida',
+        cantidad:         f.cantidad,
+        costo_unitario:   f.valor_unitario,
+        valor_total:      f.valor_total,
+        numero_documento: 'FAC-' + String(f.numero_factura).slice(-8),
+        motivo:           'VENTA ' + (f.tipo_documento || ''),
+        nombre_proveedor: f.expand?.entidad?.nombre_razon_social || '—',
+        _esFact:          true
+      }));
+
+      // 3. Unir y ordenar cronológicamente
+      const todos = [...resMovs, ...movsFact].sort((a, b) => {
+        const fa = new Date(a.fecha).getTime() || 0;
+        const fb = new Date(b.fecha).getTime() || 0;
+        return fa - fb;
+      });
+
+      movimientos = todos;
     } catch (err) {
       mensaje = '❌ Error al cargar kardex: ' + err.message;
     }
@@ -57,39 +85,47 @@
     }
   }
 
-  // Calcular saldo acumulado correctamente (de más reciente a más antiguo)
+  // Calcular saldo acumulado de forma PROGRESIVA (cronológico)
   $: movimientosConSaldo = (() => {
     if (!movimientos || !Array.isArray(movimientos)) return [];
-    
+
+    // Recalculate going backwards from current stock to find saldo inicial
     let saldo = productoDetalle?.stock || 0;
     totalEntradas = 0;
-    totalSalidas = 0;
-    
-    const movsList = movimientos.map(mov => {
-      const movimiento = { ...mov };
-      // El saldo que se muestra es el saldo DESPUÉS de este movimiento
-      movimiento.saldo_posterior = saldo;
-      
+    totalSalidas  = 0;
+    totalFacturas = 0;
+
+    // First pass backwards to tabulate
+    const reversed = [...movimientos].reverse();
+    for (const mov of reversed) {
       const esEntrada = mov.tipo?.toLowerCase() === 'entrada';
       if (esEntrada) {
         totalEntradas += mov.cantidad;
-        saldo -= mov.cantidad; // Al ir hacia atrás, una entrada reduce el saldo anterior
+        saldo -= mov.cantidad;
       } else {
         totalSalidas += mov.cantidad;
-        saldo += mov.cantidad; // Una salida aumenta el saldo anterior
+        if (mov._esFact) totalFacturas += mov.cantidad;
+        saldo += mov.cantidad;
       }
-      return movimiento;
-    });
+    }
 
-    // Revertir lista para mostrar cronológicamente
-    return movsList.reverse();
+    // Second pass forward to assign running balance
+    let running = saldo; // this is now saldoInicial
+    return movimientos.map(mov => {
+      const esEntrada = mov.tipo?.toLowerCase() === 'entrada';
+      if (esEntrada) {
+        running += mov.cantidad;
+      } else {
+        running -= mov.cantidad;
+      }
+      return { ...mov, saldo_posterior: running };
+    });
   })();
 
-  // Evaluamos desde el hoy hacia atrás para hallar el inicial
-  $: saldoInicial = (productoDetalle?.stock || 0) - totalEntradas + totalSalidas;
-  $: valorUnitProm = productoDetalle?.costo_unitario || 0;
-  $: valorTotalHis = (productoDetalle?.stock || 0) * valorUnitProm;
-  $: hoy = new Date();
+  $: saldoInicial    = (productoDetalle?.stock || 0) - totalEntradas + totalSalidas;
+  $: valorUnitProm   = productoDetalle?.costo_unitario || 0;
+  $: valorTotalHis   = (productoDetalle?.stock || 0) * valorUnitProm;
+  $: hoy             = new Date();
 
   onMount(cargarProductos);
 </script>
@@ -157,18 +193,22 @@
           <div class="box-label">Flujo de Unidades</div>
           <div class="flow-grid">
             <div class="flow-item">
-              <span class="flow-lbl">Inicial MES</span>
+              <span class="flow-lbl">Inicial</span>
               <span class="flow-val">{saldoInicial.toFixed(2)}</span>
             </div>
             <div class="flow-item">
-              <span class="flow-lbl text-success">Entradas</span>
-              <span class="flow-val text-success">+{totalEntradas.toFixed(2)}</span>
+              <span class="flow-lbl text-success">Entradas Inv.</span>
+              <span class="flow-val text-success">+{(totalEntradas).toFixed(2)}</span>
             </div>
             <div class="flow-item">
-              <span class="flow-lbl text-danger">Salidas</span>
-              <span class="flow-val text-danger">-{totalSalidas.toFixed(2)}</span>
+              <span class="flow-lbl text-danger">Salidas Inv.</span>
+              <span class="flow-val text-danger">-{(totalSalidas - totalFacturas).toFixed(2)}</span>
             </div>
-            <div class="flow-item highlight">
+            <div class="flow-item" style="background:#fff7ed; border:1px solid #fed7aa;">
+              <span class="flow-lbl" style="color:#c2410c;">Ventas (Fact.)</span>
+              <span class="flow-val" style="color:#c2410c;">-{totalFacturas.toFixed(2)}</span>
+            </div>
+            <div class="flow-item highlight" style="grid-column: 1/-1;">
               <span class="flow-lbl">Saldo HOY</span>
               <span class="flow-val">{(productoDetalle?.stock || 0).toFixed(2)}</span>
             </div>
@@ -190,7 +230,7 @@
               <th class="text-center">SALIDAS</th>
               <th class="text-center">SALDO</th>
               <th>MOTIVO / DETALLE</th>
-              <th>TERCERO / USUARIO</th>
+              <th>TERCERO / CLIENTE</th>
             </tr>
           </thead>
           <tbody>
@@ -198,13 +238,16 @@
               <tr><td colspan="10" class="empty-state">No se registraron movimientos en este período.</td></tr>
             {:else}
               {#each movimientosConSaldo as mov}
-                <tr class={mov.tipo?.toLowerCase() === 'entrada' ? 'row-entrada' : 'row-salida'}>
-                  <!-- Pocketbase datetime is "YYYY-MM-DD HH:MM:SS.SSSZ" usually, using substring removes the time -->
-                  <td>{mov.fecha.substring(0, 10).replace(/-/g, '/')}</td>
+                <tr class={mov.tipo?.toLowerCase() === 'entrada' ? 'row-entrada' : (mov._esFact ? 'row-factura' : 'row-salida')}>
+                  <td>{(mov.fecha || '').substring(0, 10).replace(/-/g, '/')}</td>
                   <td>
-                    <span class={`op-badge ${mov.tipo?.toLowerCase() === 'entrada' ? 'bg-success' : 'bg-danger'}`}>
-                      {mov.tipo?.toLowerCase() === 'entrada' ? 'ENTRADA' : 'SALIDA'}
-                    </span>
+                    {#if mov._esFact}
+                      <span class="op-badge bg-factura">FACTURA</span>
+                    {:else if mov.tipo?.toLowerCase() === 'entrada'}
+                      <span class="op-badge bg-success">ENTRADA</span>
+                    {:else}
+                      <span class="op-badge bg-danger">SALIDA</span>
+                    {/if}
                   </td>
                   <td class="doc-cell">{mov.numero_documento || '-'}</td>
                   <td class="text-right">${(mov.costo_unitario || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
@@ -449,11 +492,13 @@
   }
 
   /* Colores de filas */
-  .row-entrada { background-color: #f7fdf9; }
-  .row-salida { background-color: #fffaf9; }
+  .row-entrada  { background-color: #f7fdf9; }
+  .row-salida   { background-color: #fffaf9; }
+  .row-factura  { background-color: #fff7ed; }
   
-  .row-entrada:hover { background-color: #ecfdf3; }
-  .row-salida:hover { background-color: #fff1f0; }
+  .row-entrada:hover  { background-color: #ecfdf3; }
+  .row-salida:hover   { background-color: #fff1f0; }
+  .row-factura:hover  { background-color: #ffedd5; }
 
   .op-badge {
     padding: 4px 8px;
@@ -462,6 +507,10 @@
     font-weight: 800;
     letter-spacing: 0.5px;
   }
+
+  .bg-success  { background: #dcfce7; color: #166534; }
+  .bg-danger   { background: #fee2e2; color: #991b1b; }
+  .bg-factura  { background: #fed7aa; color: #9a3412; }
 
   .doc-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #64748b; }
   .balance-cell { background: rgba(0,0,0,0.02); font-size: 0.95rem;}

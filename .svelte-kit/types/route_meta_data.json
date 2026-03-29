@@ -2,7 +2,12 @@
 	"/": [
 		"src/routes/+page.js"
 	],
+	"/admin/usuarios": [],
 	"/cotizacion": [],
+	"/cotizacion/historial": [],
+	"/entidades": [],
+	"/facturacion/historial": [],
+	"/facturacion/nueva": [],
 	"/inventario/entradas": [],
 	"/inventario/gestion": [],
 	"/inventario/gestion/crear": [],
@@ -11,5 +16,17 @@
 	],
 	"/inventario/kardex": [],
 	"/inventario/kardex/[id]": [],
-	"/inventario/salidas": []
+	"/inventario/salidas": [],
+	"/login": [],
+	"/reportes/cartera": [],
+	"/reportes/inventario": [],
+	"/reportes/ventas": [],
+	"/sedes": [],
+	"/taller/marcas": [],
+	"/taller/ordenes": [],
+	"/taller/ordenes/editar/[id]": [],
+	"/taller/ordenes/nueva": [],
+	"/taller/tecnicos": [],
+	"/taller/vehiculos": [],
+	"/vendedores": []
 }

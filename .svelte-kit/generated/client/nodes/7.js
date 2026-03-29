@@ -1,3 +1,1 @@
-import * as universal from "../../../../src/routes/inventario/gestion/editar/[id]/+page.js";
-export { universal };
-export { default as component } from "../../../../src/routes/inventario/gestion/editar/[id]/+page.svelte";
+export { default as component } from "../../../../src/routes/facturacion/historial/+page.svelte";
